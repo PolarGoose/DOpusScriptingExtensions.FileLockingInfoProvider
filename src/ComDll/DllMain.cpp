@@ -1,7 +1,6 @@
-#include "pch.h"
 #include "Resource.h"
 #include "Shared/Utils/Logging.h"
-#include "FileLockingInfoProvider.ComDll/FileLockingInfoProvider/FileLockingInfoProvider.h"
+#include "ComDll/FileLockingInfoProvider/FileLockingInfoProvider.h"
 
 class CDOpusScriptingExtensionsModule : public ATL::CAtlDllModuleT<CDOpusScriptingExtensionsModule>
 {

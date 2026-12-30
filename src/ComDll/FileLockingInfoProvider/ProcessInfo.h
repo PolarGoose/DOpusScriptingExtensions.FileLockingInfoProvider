@@ -1,8 +1,8 @@
 #pragma once
 
 #include "Shared/Utils/Exceptions.h"
-#include "FileLockingInfoProvider.ComDll/FileLockingInfoProvider_i.h"
-#include "FileLockingInfoProvider.ComDll/Utils/ComUtils.h"
+#include <midl_generated/FileLockingInfoProvider_i.h>
+#include "ComDll/Utils/ComUtils.h"
 
 class ATL_NO_VTABLE CProcessInfo :
   public ATL::CComObjectRootEx<ATL::CComSingleThreadModel>,

@@ -52,9 +52,22 @@ The project consists of two parts:
   * Runs a background loop that updates the file locking database every 5 seconds. It calls `DOpusScriptingExtensions.FileLockingInfoProvider.WindowsService` Google RPC interface to get the list of processes and their locked files.
 
 # How to build
-## Development environment
-* `Visual Studio 2026` with [HeatWave for VS2022](https://marketplace.visualstudio.com/items?itemName=FireGiant.FireGiantHeatWaveDev17) plugin.
-* Open `DOpusScriptingExtensions.FileLockingInfoProvider.sln` using `Visual Studio 2026` as an admin.
+## Requirements
+* Visual Studio 2026 with Desktop development with C++, ATL for x64, a Windows SDK and C++ CMake tools for Windows (CMake 4.2 or newer and Ninja).
+* Git and internet access for the first build. CMake bootstraps vcpkg under `build/vcpkg`, installs the manifest dependencies under `build/vi` and downloads the tools needed to extract the driver. MSBuild restores the WiX SDK for the installer.
+* Use a short checkout path (like `C:\r` in CI) if MSVC reports that it cannot open a deeply nested gRPC source file.
 
-## Build instructions
-* Run `build.ps1` script as an admin
+## Development
+Open the repository folder in Visual Studio and select `x64-Debug`, or run the following from an x64 Developer PowerShell in the repository root:
+
+```powershell
+cmake -S . -B build/x64-Debug -G Ninja -D CMAKE_BUILD_TYPE=Debug
+cmake --build build/x64-Debug
+```
+
+This builds the COM DLL, Windows service, unit tests and `Installer.msi` in `build/x64-Debug` without installing or registering anything.
+
+## Release and tests
+Run [build.ps1](./build.ps1) from an elevated PowerShell. It builds Release in `build/x64-Release`, replaces any existing installation, installs the MSI and runs the native and JScript tests with CTest. Both tests require the installed driver; the JScript tests also require the registered COM DLL and running service.
+
+After the tests pass, the installer and `DOpusScriptingExtensions.FileLockingInfoProvider.msi.zip` are available in `build/Publish`.

@@ -1,40 +1,21 @@
 #pragma once
 
 namespace Priv {
+template<typename Handle, auto Close>
 struct HandleDeleter {
-  using pointer = HANDLE;
+  using pointer = Handle;
 
-  void operator()(const HANDLE h) {
-    if (h == nullptr || h == INVALID_HANDLE_VALUE) {
-      return;
+  void operator()(Handle h) const noexcept {
+    if (h != nullptr && h != INVALID_HANDLE_VALUE) {
+      Close(h);
     }
-    CloseHandle(h);
   }
 };
 
-struct ServiceHandleDeleter {
-  using pointer = SC_HANDLE;
-
-  void operator()(const SC_HANDLE h) {
-    if (h == nullptr || h == INVALID_HANDLE_VALUE) {
-      return;
-    }
-    CloseServiceHandle(h);
-  }
-};
-
-struct FindVolumeHandleDeleter {
-  using pointer = HANDLE;
-
-  void operator()(const HANDLE h) {
-    if (h == nullptr || h == INVALID_HANDLE_VALUE) {
-      return;
-    }
-    FindVolumeClose(h);
-  }
-};
+template<typename Handle, auto Close>
+using UniqueHandle = std::unique_ptr<Handle, HandleDeleter<Handle, Close>>;
 }
 
-using ScopedHandle = std::unique_ptr<HANDLE, Priv::HandleDeleter>;
-using ScopedServiceHandle = std::unique_ptr<SC_HANDLE, Priv::ServiceHandleDeleter>;
-using ScopedFindVolumeHandle = std::unique_ptr<HANDLE, Priv::FindVolumeHandleDeleter>;
+using ScopedHandle = Priv::UniqueHandle<HANDLE, CloseHandle>;
+using ScopedServiceHandle = Priv::UniqueHandle<SC_HANDLE, CloseServiceHandle>;
+using ScopedFindVolumeHandle = Priv::UniqueHandle<HANDLE, FindVolumeClose>;

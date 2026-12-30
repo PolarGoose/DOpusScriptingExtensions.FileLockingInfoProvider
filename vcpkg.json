@@ -2,7 +2,7 @@
   "vcpkg-configuration": {
     "default-registry": {
       "kind": "git",
-      "baseline": "baababd134e882ca22d7432a915fc6feae882ce0",
+      "baseline": "2d936b0c73f29bed136514e801335c74c2779203",
       "repository": "https://github.com/microsoft/vcpkg"
     },
     "registries": [
@@ -16,8 +16,9 @@
 
   "dependencies": [
     "boost-locale",
-    "boost-dll",
+    "boost-filesystem",
     "grpc",
+    "protobuf",
     "abseil",
     "spdlog",
     "doctest"

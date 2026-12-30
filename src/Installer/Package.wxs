@@ -4,8 +4,8 @@
     <MediaTemplate EmbedCab="yes"/>
     <Feature Id="ProductFeature" Title="DOpusScriptingExtensions.FileLockingInfoProvider" Level="1">
       <Component Id="Component1" Directory="INSTALLFOLDER" Guid="C436DF92-EB2B-4B55-B07E-A2645B359A65">
-        <File Id="id5" Source="DOpusScriptingExtensions.FileLockingInfoProvider.WindowsService.exe" />
-        <File Id="id6" Source="DOpusScriptingExtensions.FileLockingInfoProvider.ComDll.dll" SelfRegCost="0" />
+        <File Id="id5" Source="$(var.CMAKE_CURRENT_BINARY_DIR)\DOpusScriptingExtensions.FileLockingInfoProvider.WindowsService.exe" KeyPath="yes" />
+        <File Id="id6" Source="$(var.CMAKE_CURRENT_BINARY_DIR)\DOpusScriptingExtensions.FileLockingInfoProvider.ComDll.dll" SelfRegCost="0" />
         <ServiceInstall Id="id7"
                         Name="DOpusScriptingExtensions.FileLockingInfoProvider.WindowsService"
                         DisplayName="DOpusScriptingExtensions FileLockingInfoProvider service"
@@ -23,7 +23,7 @@
         <RemoveFolder Id="id10" On="uninstall" />
       </Component>
       <Component Id="Component2" Directory="DRIVERSFOLDER" Permanent="yes" NeverOverwrite="yes">
-        <File Id="id11" Source="PROCEXP152.SYS" />
+        <File Id="id11" Source="$(var.CMAKE_CURRENT_BINARY_DIR)\PROCEXP152.SYS" />
       </Component>
     </Feature>
   </Package>
