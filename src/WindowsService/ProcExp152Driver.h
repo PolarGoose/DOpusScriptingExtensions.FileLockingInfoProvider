@@ -3,7 +3,7 @@
 #include "Shared/Utils/Exceptions.h"
 #include "Shared/Utils/WinApiUtils.h"
 #include "Shared/Utils/ScopedHandle.h"
-#include "FileLockingInfoProvider.WindowsService/NtDll.h"
+#include "WindowsService/NtDll.h"
 
 class ProcExp152Driver : boost::noncopyable {
 private:

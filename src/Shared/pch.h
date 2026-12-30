@@ -1,13 +1,5 @@
 #pragma once
 
-#define STRICT
-#define WIN32_LEAN_AND_MEAN
-#define NOMINMAX
-#define _ATL_APARTMENT_THREADED
-#define _ATL_NO_AUTOMATIC_NAMESPACE
-#define _ATL_CSTRING_EXPLICIT_CONSTRUCTORS
-#define ATL_NO_ASSERT_ON_DESTROY_NONEXISTENT_WINDOW
-
 #include <Windows.h>
 #include <winternl.h>
 #include <wtypes.h>
@@ -22,31 +14,36 @@
 
 #include <comdef.h>
 
-#include <string>
-#include <thread>
-#include <sstream>
-#include <format>
-#include <utility>
+#include <array>
 #include <filesystem>
-#include <regex>
+#include <format>
+#include <functional>
 #include <map>
-#include <ranges>
-#include <generator>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <set>
+#include <string>
+#include <string_view>
+#include <thread>
+#include <utility>
+#include <vector>
 
 #include <absl/synchronization/notification.h>
 
+#pragma warning(push)
+#pragma warning(disable : 4996)
 #include <grpcpp/grpcpp.h>
+#pragma warning(pop)
 #include <google/protobuf/empty.pb.h>
 
-#include <boost/algorithm/string.hpp>
-#include <boost/algorithm/string/predicate.hpp>
-#include <boost/dll.hpp>
-#include <boost/range/join.hpp>
-#include <boost/filesystem.hpp>
-#include <boost/lexical_cast.hpp>
-#include <boost/locale.hpp>
-#include <boost/preprocessor.hpp>
+#include <boost/algorithm/string/case_conv.hpp>
+#include <boost/locale/encoding_utf.hpp>
 #include <boost/noncopyable.hpp>
+#include <boost/preprocessor/wstringize.hpp>
+#include <boost/range/join.hpp>
+#include <boost/system/error_code.hpp>
+#include <boost/filesystem.hpp>
 
 #include <spdlog/spdlog.h>
 #include <spdlog/sinks/rotating_file_sink.h>

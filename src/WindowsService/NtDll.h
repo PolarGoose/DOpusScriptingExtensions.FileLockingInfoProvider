@@ -34,10 +34,9 @@ struct SYSTEM_HANDLE_TABLE_ENTRY_INFO_EX {
   ULONG Reserved;
 };
 
-struct SYSTEM_HANDLE_INFORMATION_EX {
-  ULONG_PTR NumberOfHandles;
-  ULONG_PTR Reserved;
-  SYSTEM_HANDLE_TABLE_ENTRY_INFO_EX Handles[1];
+struct SystemHandleTable {
+  std::unique_ptr<std::byte[]> buffer;
+  std::span<const SYSTEM_HANDLE_TABLE_ENTRY_INFO_EX> handles;
 };
 
 class NtDll final : boost::noncopyable {
@@ -58,21 +57,28 @@ public:
 #undef GET_FUNCTION
   }
 
-  auto QuerySystemHandleInformation() const {
+  SystemHandleTable QuerySystemHandleInformation() const {
+    struct Header {
+      ULONG_PTR NumberOfHandles;
+      ULONG_PTR Reserved;
+    };
+
     constexpr NTSTATUS STATUS_INFO_LENGTH_MISMATCH = 0xC0000004L; // Copied from ntstatus.h because "um/winnt.h" conflicts with general inclusion of "ntstatus.h"
     constexpr auto SystemExtendedHandleInformation = static_cast<SYSTEM_INFORMATION_CLASS>(64);
 
     for (size_t bufSize = 32 * 1024 * 1024 /* 32 MB */; ; bufSize *= 2) {
       auto buf = std::make_unique_for_overwrite<std::byte[]>(bufSize);
 
-      ULONG returnedLength;
+      ULONG returnedLength{};
       const auto& status = ntQuerySystemInformation_func(/* SystemInformationClass  */ SystemExtendedHandleInformation,
                                                          /* SystemInformation       */ buf.get(),
                                                          /* SystemInformationLength */ static_cast<ULONG>(bufSize),
                                                          /* ReturnLength            */ &returnedLength);
 
       if (NT_SUCCESS(status)) {
-        return std::unique_ptr<SYSTEM_HANDLE_INFORMATION_EX>(reinterpret_cast<SYSTEM_HANDLE_INFORMATION_EX*>(buf.release()));
+        const auto* header = reinterpret_cast<const Header*>(buf.get());
+        const auto* entries = reinterpret_cast<const SYSTEM_HANDLE_TABLE_ENTRY_INFO_EX*>(buf.get() + sizeof(Header));
+        return { std::move(buf), { entries, header->NumberOfHandles } };
       }
 
       if (status != STATUS_INFO_LENGTH_MISMATCH) {

@@ -1,13 +1,9 @@
 <Project Sdk="WixToolset.Sdk/6.0.0">
   <PropertyGroup>
-    <DefineConstants>InstallerVersion=$(InstallerVersion)</DefineConstants>
+    <DefineConstants>InstallerVersion=$(InstallerVersion);CMAKE_CURRENT_BINARY_DIR=$(CMAKE_CURRENT_BINARY_DIR)</DefineConstants>
     <Platforms>x64</Platforms>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="WixToolset.Util.wixext" Version="6.0.1" />
-  </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\FileLockingInfoProvider.ComDll\FileLockingInfoProvider.ComDll.vcxproj" />
-    <ProjectReference Include="..\FileLockingInfoProvider.WindowsService\FileLockingInfoProvider.WindowsService.vcxproj" />
   </ItemGroup>
 </Project>

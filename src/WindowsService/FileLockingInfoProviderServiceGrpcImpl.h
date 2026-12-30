@@ -1,7 +1,7 @@
 #pragma once
 #include <grpc_generated/FileLockingInfoProvider.pb.h>
 #include <grpc_generated/FileLockingInfoProvider.grpc.pb.h>
-#include "FileLockingInfoProvider.WindowsService/LockedFilesProvider.h"
+#include "WindowsService/LockedFilesProvider.h"
 
 class FileLockingInfoProviderServiceGrpcImpl final : public GrpcGenerated::FileLockingInfoProviderServiceGrpc::Service {
   LockedFilesProvider _lockedFilesProvider;

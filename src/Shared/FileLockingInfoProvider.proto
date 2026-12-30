@@ -5,7 +5,6 @@ package GrpcGenerated;
 import "google/protobuf/empty.proto";
 
 message ProcessInfo {
-  uint64 process_id = 1;
   optional string executable_path = 2;
   optional string domain_name = 3;
   optional string user_name = 4;

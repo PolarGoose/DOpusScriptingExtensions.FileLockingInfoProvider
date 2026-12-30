@@ -13,10 +13,6 @@ $OutputDir = Resolve-Path $OutputDir
 Write-Host "BuildDir='$BuildDir'"
 Write-Host "OutputDir='$OutputDir'"
 
-Function CheckReturnCodeOfPreviousCommand($msg) {
-  if(-Not $?) { Write-Error "${msg}. Error code: $LastExitCode" }
-}
-
 Function DownloadFile($Uri, $OutFile) {
     if (Test-Path $OutFile) { return }
     Write-Host "Download '$Uri' -> '$OutFile'"
@@ -41,14 +37,15 @@ DownloadZipAndUnpack -Uri https://download.sysinternals.com/files/Handle.zip `
                      -OutFile $BuildDir/Handle.zip `
                      -OutDir $BuildDir/Handle
 
-# ResourcesExtract.exe only accepts path with "\" separator. Otherwise it fails silently
-& $BuildDir/resourcesextract/ResourcesExtract.exe /Source $BuildDir\Handle\handle64.exe /DestFolder $BuildDir /ExtractBinary 1 /FileExistMode 1 /OpenDestFolder 0
-CheckReturnCodeOfPreviousCommand "ResourcesExtract failed"
+# ResourcesExtract can fail silently. Don't reuse output from a previous run.
+$driver = "$BuildDir\handle64_103_BINRES.bin"
+[System.IO.File]::Delete($driver)
 
-# ResourcesExtract.exe works in parallel. We need to wait fot it to finish
-Start-Sleep -Seconds 2
+# ResourcesExtract is a GUI application and requires backslashes in paths.
+$arguments = '/Source "{0}\Handle\handle64.exe" /DestFolder "{0}" /ExtractBinary 1 /FileExistMode 1 /OpenDestFolder 0' -f $BuildDir
+$process = Start-Process -FilePath "$BuildDir\resourcesextract\ResourcesExtract.exe" -ArgumentList $arguments -Wait -PassThru
+if ($process.ExitCode -ne 0) {
+  throw "ResourcesExtract failed. Error code: $($process.ExitCode)"
+}
 
-Remove-Item -Path $BuildDir/PROCEXP152.SYS.x64 -Force -ErrorAction SilentlyContinue > $null
-Rename-Item $BuildDir/handle64_103_BINRES.bin -NewName PROCEXP152.SYS.x64
-
-Copy-Item -Path $BuildDir/PROCEXP152.SYS.x64 -Destination $OutputDir/PROCEXP152.SYS -Force
+Copy-Item -LiteralPath $driver -Destination "$OutputDir\PROCEXP152.SYS" -Force

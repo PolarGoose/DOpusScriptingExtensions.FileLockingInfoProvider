@@ -1,7 +1,7 @@
-#include "pch.h"
 #include <doctest/doctest.h>
-#include "FileLockingInfoProvider.WindowsService/FileLockingInfoProviderServiceGrpcImpl.h"
-#include "FileLockingInfoProvider.ComDll/FileLockingInfoProvider/DevicePathToDrivePathConverter.h"
+#include "Shared/GrpcAddress.h"
+#include "WindowsService/FileLockingInfoProviderServiceGrpcImpl.h"
+#include "ComDll/FileLockingInfoProvider/DevicePathToDrivePathConverter.h"
 
 static void AssertContainsProcess(const GrpcGenerated::LockingProcessInfos& lockingProcessInfos,
                                   std::function<bool(const GrpcGenerated::ProcessInfo&)> predicate,
@@ -53,23 +53,20 @@ static bool ContainsFilePath(const DevicePathToDrivePathConverter& devicePathToD
 }
 
 static std::string GetUniqueUnixSocketTempFile() {
-  return std::string("unix:") + (boost::filesystem::temp_directory_path() / boost::filesystem::unique_path("FileLockingInfoProviderTest-%%%%-%%%%-%%%%.sock")).string();
+  return std::string("unix:") + (boost::filesystem::temp_directory_path() / boost::filesystem::unique_path("%%%%-%%%%-%%%%.sock")).string();
 }
 
-TEST_CASE("ProcessHandlesServiceGrpcServer test") {
-  FileLockingInfoProviderServiceGrpcImpl processHandlesServiceGrpcImpl;
-  DevicePathToDrivePathConverter devicePathToDrivePathConverter;
-
+static GrpcGenerated::LockingProcessInfos FetchSnapshot(GrpcGenerated::FileLockingInfoProviderServiceGrpc::Service& service) {
   const auto tempUnixSocketPath = GetUniqueUnixSocketTempFile();
 
   grpc::ServerBuilder builder;
   builder.AddListeningPort(tempUnixSocketPath, grpc::InsecureServerCredentials());
-  builder.RegisterService(&processHandlesServiceGrpcImpl);
+  builder.RegisterService(&service);
   const auto grpcServer = builder.BuildAndStart();
 
   REQUIRE(grpcServer != nullptr);
 
-  auto client = GrpcGenerated::FileLockingInfoProviderServiceGrpc::NewStub(grpc::CreateChannel(tempUnixSocketPath, grpc::InsecureChannelCredentials()));
+  auto client = GrpcGenerated::FileLockingInfoProviderServiceGrpc::NewStub(CreateFileLockingInfoChannel(tempUnixSocketPath));
 
   GrpcGenerated::LockingProcessInfos response;
   grpc::ClientContext context;
@@ -77,7 +74,15 @@ TEST_CASE("ProcessHandlesServiceGrpcServer test") {
   const auto status = client->GetLockingProcessInfos(&context, google::protobuf::Empty(), &response);
   SPDLOG_INFO("client->GetLockingProcessInfos time taken: {} seconds\n", sw);
 
-  REQUIRE(status.ok());
+  REQUIRE_MESSAGE(status.ok(), status.error_message());
+  return response;
+}
+
+TEST_CASE("ProcessHandlesServiceGrpcServer test") {
+  FileLockingInfoProviderServiceGrpcImpl processHandlesServiceGrpcImpl;
+  DevicePathToDrivePathConverter devicePathToDrivePathConverter;
+  const auto response = FetchSnapshot(processHandlesServiceGrpcImpl);
+
   REQUIRE(response.process_infos_size() > 0);
   REQUIRE(response.process_infos().contains(4)); // Contains "System" process with PID=4
 

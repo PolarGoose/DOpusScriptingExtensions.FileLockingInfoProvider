@@ -13,27 +13,3 @@ inline std::wstring ToUtf16(std::string_view utf8Str) {
     utf8Str.data() + utf8Str.size()
   );
 }
-
-inline std::vector<std::string> ToUtf8StringVector(const std::vector<std::wstring>& wideStrVector) {
-  const auto& transformed = wideStrVector | std::views::transform(ToUtf8);
-  return std::vector<std::string>(transformed.begin(), transformed.end());
-}
-
-// Allow std::format(L"..") to format std::filesystem::path and boost::filesystem::path
-namespace std {
-  template <>
-  struct formatter<filesystem::path, wchar_t>
-    : formatter<wstring, wchar_t> {
-    auto format(const filesystem::path& path, wformat_context& ctx) const {
-      return formatter<wstring, wchar_t>::format(path.c_str(), ctx);
-    }
-  };
-
-  template <>
-  struct formatter<boost::filesystem::path, wchar_t>
-    : formatter<wstring, wchar_t> {
-    auto format(const boost::filesystem::path& path, wformat_context& ctx) const {
-      return formatter<wstring, wchar_t>::format(path.c_str(), ctx);
-    }
-  };
-}

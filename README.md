@@ -52,9 +52,5 @@ The project consists of two parts:
   * Runs a background loop that updates the file locking database every 5 seconds. It calls `DOpusScriptingExtensions.FileLockingInfoProvider.WindowsService` Google RPC interface to get the list of processes and their locked files.
 
 # How to build
-## Development environment
-* `Visual Studio 2026` with [HeatWave for VS2022](https://marketplace.visualstudio.com/items?itemName=FireGiant.FireGiantHeatWaveDev17) plugin.
-* Open `DOpusScriptingExtensions.FileLockingInfoProvider.sln` using `Visual Studio 2026` as an admin.
-
-## Build instructions
-* Run `build.ps1` script as an admin
+* To work with the code use any IDE that supports CMake
+* To build the release run `build.ps1`

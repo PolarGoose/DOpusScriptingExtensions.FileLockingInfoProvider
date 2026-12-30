@@ -2,8 +2,8 @@
 
 #include <grpc_generated/FileLockingInfoProvider.pb.h>
 #include "Shared/Utils/StringUtils.h"
-#include "FileLockingInfoProvider.WindowsService/ProcExp152Driver.h"
-#include "FileLockingInfoProvider.WindowsService/NtDll.h"
+#include "WindowsService/ProcExp152Driver.h"
+#include "WindowsService/NtDll.h"
 
 class LockedFilesProvider final : boost::noncopyable {
   ProcExp152Driver _procExp152Driver;
@@ -13,55 +13,41 @@ public:
   void GetLockingProcessInfos(GrpcGenerated::LockingProcessInfos& out) const {
     std::optional<USHORT> fileObjectTypeIndex;
     auto processInfos = out.mutable_process_infos();
-    for (const auto& handle : GetAllHandles()) {
+    const auto table = _ntdll.QuerySystemHandleInformation();
+    for (const auto& handle : table.handles) {
       try {
+        // A process can lock a file through a loaded module even without a file handle.
         if (!processInfos->contains(handle.UniqueProcessId)) {
           processInfos->emplace(handle.UniqueProcessId, GetProcessInfo(handle.UniqueProcessId));
         }
 
-        if(fileObjectTypeIndex && handle.ObjectTypeIndex != *fileObjectTypeIndex) {
+        if (!fileObjectTypeIndex) {
+          if (_procExp152Driver.GetHandleType(handle) != L"File") {
+            continue;
+          }
+          fileObjectTypeIndex = handle.ObjectTypeIndex;
+        }
+        else if (handle.ObjectTypeIndex != *fileObjectTypeIndex) {
           continue;
         }
 
-        if (!fileObjectTypeIndex && _procExp152Driver.GetHandleType(handle) != L"File") {
-          continue;
-        }
-
-        fileObjectTypeIndex = handle.ObjectTypeIndex;
-
-        auto handleName = _procExp152Driver.GetHandleName(handle);
-        if (!handleName) {
-          continue;
-        }
-
-        if(handleName->starts_with(L"\\Device\\")) {
-          processInfos->at(handle.UniqueProcessId).add_locked_files(ToUtf8(*handleName));
+        auto name = _procExp152Driver.GetHandleName(handle);
+        if (name && name->starts_with(L"\\Device\\") && !name->starts_with(L"\\Device\\NamedPipe\\") &&
+            name != L"\\Device\\NamedPipe" && name != L"\\Device\\Afd" && name != L"\\Device\\CNG" &&
+            name != L"\\Device\\DeviceApi" && name != L"\\Device\\KsecDD" && name != L"\\Device\\Nsi" &&
+            name != L"\\Device\\Tcp" && !name->starts_with(L"\\Device\\NetBT_Tcpip_{") && name != L"\\Device\\RESOURCE_HUB" &&
+            name != L"\\Device\\KsecDD" && name != L"\\Device\\PcwDrv" && name != L"\\Device\\ConDrv") {
+          processInfos->at(handle.UniqueProcessId).add_locked_files(ToUtf8(*name));
         }
       }
       catch (const std::exception&) {
       }
-     }
+    }
   }
 
 private:
-  std::generator<SYSTEM_HANDLE_TABLE_ENTRY_INFO_EX> GetAllHandles() const {
-    const auto& allHandles = _ntdll.QuerySystemHandleInformation();
-    for (ULONG_PTR i = 0; i < allHandles->NumberOfHandles; i++) {
-      co_yield allHandles->Handles[i];
-    }
-  }
-
-  static std::generator<std::wstring> GetProcessModules(const HANDLE openedProcess) {
-    for (const auto& moduleHandle : GetProcessModuleHandles(openedProcess)) {
-      if (auto name = GetProcessModuleName(openedProcess, moduleHandle)) {
-        co_yield std::move(*name);
-      }
-    }
-  }
-
-  auto GetProcessInfo(const ULONG_PTR pid) const {
+  GrpcGenerated::ProcessInfo GetProcessInfo(const ULONG_PTR pid) const {
     GrpcGenerated::ProcessInfo processInfo;
-    processInfo.set_process_id(pid);
 
     const auto& openedProcess = _procExp152Driver.OpenProcess(pid);
     if (openedProcess == nullptr || openedProcess.get() == INVALID_HANDLE_VALUE) {
@@ -80,8 +66,10 @@ private:
       processInfo.set_domain_name(ToUtf8(domainName));
     }
 
-    for(const auto& module : GetProcessModules(openedProcess.get())) {
-      *processInfo.add_modules() = ToUtf8(module);
+    for (const auto module : GetProcessModuleHandles(openedProcess.get())) {
+      if (auto name = GetProcessModuleName(openedProcess.get(), module)) {
+        processInfo.add_modules(ToUtf8(*name));
+      }
     }
 
     return processInfo;

@@ -1,7 +1,6 @@
-#include "pch.h"
 #include "Shared/Utils/Logging.h"
 #include "Shared/GrpcAddress.h"
-#include "FileLockingInfoProvider.WindowsService/FileLockingInfoProviderServiceGrpcImpl.h"
+#include "WindowsService/FileLockingInfoProviderServiceGrpcImpl.h"
 
 static const auto& g_serviceName = L"DOpusScriptingExtensions.FileLockingInfoProvider.WindowsService";
 static absl::Notification g_stopEvent;
